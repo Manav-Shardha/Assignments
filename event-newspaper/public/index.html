@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Event Gazette</title>
+  <meta name="description" content="Turn a wedding, birthday or any celebration into a keepsake newspaper. Guests can add photos and memories from their phones.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600;1,700&family=DM+Serif+Display&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,900;1,9..144,900&family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=Josefin+Sans:wght@300;400;600&family=Limelight&family=Lora:ital@0;1&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Pacifico&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Poiret+One&family=Rubik:wght@400;600;800&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-bar">
+    <a class="brand" href="./">
+      <span class="brand-mark">G</span>
+      <span><h1>Event Gazette</h1><p>Your celebration, on the front page.</p></span>
+    </a>
+  </header>
+
+  <main class="layout">
+    <div class="sticky" style="display:flex;flex-direction:column;gap:16px">
+      <div id="live" class="panel" hidden></div>
+
+      <form id="form" class="panel" autocomplete="off">
+        <section>
+          <h2><span class="step">1</span> Pick a look</h2>
+          <div class="themes" id="themes" role="radiogroup" aria-label="Newspaper theme"></div>
+          <div class="row">
+            <label>Event
+              <select name="type">
+                <option value="wedding">Wedding</option>
+                <option value="birthday">Birthday</option>
+                <option value="anniversary">Anniversary</option>
+                <option value="graduation">Graduation</option>
+                <option value="babyshower">Baby shower</option>
+                <option value="retirement">Retirement</option>
+                <option value="other">Other celebration</option>
+              </select>
+            </label>
+            <label>Writing style
+              <select name="tone">
+                <option value="classic">Classic</option>
+                <option value="playful">Playful</option>
+                <option value="tabloid">Tabloid drama</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <section>
+          <h2><span class="step">2</span> The basics</h2>
+          <label>Guest(s) of honour <small>(use &amp; for couples)</small>
+            <input name="names" placeholder="Priya Sharma & James Carter">
+          </label>
+          <label>Newspaper name <small>(blank = we'll suggest one)</small>
+            <input name="paper" placeholder="The Happily Ever Herald">
+          </label>
+          <div class="row">
+            <label>Date <input type="date" name="date"></label>
+            <label>Guests <input type="number" name="guests" min="0" placeholder="150"></label>
+          </div>
+          <div class="row">
+            <label>Venue <input name="venue" placeholder="Rosewood Gardens"></label>
+            <label>City <input name="city" placeholder="Austin, Texas"></label>
+          </div>
+          <label>Weather <input name="weather" placeholder="Sunny, 72°F with a light breeze"></label>
+        </section>
+
+        <section>
+          <h2><span class="step">3</span> The story</h2>
+          <label>Highlights <small>(one per line)</small>
+            <textarea name="highlights" rows="4" placeholder="James teared up before Priya reached the aisle&#10;Grandma won the dance-off"></textarea>
+          </label>
+          <label>Timeline <small>(time - moment)</small>
+            <textarea name="timeline" rows="3" placeholder="4:00 PM - Ceremony begins&#10;6:30 PM - First dance"></textarea>
+          </label>
+          <label>Quotes <small>(quote - who said it)</small>
+            <textarea name="quotes" rows="3" placeholder="I knew from our first date - Priya"></textarea>
+          </label>
+          <label>Menu <small>(one per line)</small>
+            <textarea name="menu" rows="3" placeholder="Butter chicken&#10;Lemon raspberry cake"></textarea>
+          </label>
+          <label>Well-wishes <small>(message - from)</small>
+            <textarea name="wishes" rows="3" placeholder="Wishing you a lifetime of laughter - The Patels"></textarea>
+          </label>
+        </section>
+
+        <section>
+          <h2><span class="step">4</span> Front-page photo</h2>
+          <input type="file" id="photo" accept="image/*">
+          <label>Caption <input name="caption" placeholder="The newlyweds under the old oak tree"></label>
+        </section>
+
+        <section>
+          <div class="actions">
+            <button type="button" class="btn primary" id="golive">📸 Collect guest photos</button>
+            <button type="button" class="btn ghost" id="example">Load example</button>
+            <button type="button" class="btn ghost" id="clear">Clear</button>
+          </div>
+          <p class="notice" id="golive-note">Get a link and QR code guests can scan to add photos, memories and messages straight into your paper.</p>
+        </section>
+      </form>
+    </div>
+
+    <section class="preview">
+      <div class="preview-bar">
+        <span class="tag" id="theme-name"></span>
+        <span class="actions">
+          <button type="button" class="btn ghost small" id="regen">✨ New headlines</button>
+          <button type="button" class="btn small" id="print">Print / Save PDF</button>
+        </span>
+      </div>
+      <article id="paper" class="newspaper" aria-live="polite"></article>
+    </section>
+  </main>
+
+  <script src="js/util.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,14 +1,10 @@
-/* Event Gazette — generates a front page from event details, entirely in the browser. */
+/* Event Gazette — newspaper generator.
+   Pure rendering: Gazette.build(details, options) returns the newspaper's HTML.
+   Used by the host page (app.js); no network or DOM access here. */
 (() => {
   "use strict";
 
-  const form = document.getElementById("form");
-  const paper = document.getElementById("paper");
-  const STORE_KEY = "event-gazette-v1";
-  let photoData = "";
-  let seed = Math.floor(Math.random() * 1e9);
-
-  /* ---------- seeded random so the paper only changes on "New headlines" ---------- */
+  /* ---------- seeded random so wording only changes on "New headlines" ---------- */
   function rng(s) {
     return () => {
       s |= 0; s = (s + 0x6d2b79f5) | 0;
@@ -17,7 +13,7 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  let rand = rng(seed);
+  let rand = rng(1);
   const pick = (arr) => arr[Math.floor(rand() * arr.length)];
   const shuffle = (arr) => {
     const a = arr.slice();
@@ -27,6 +23,7 @@
     }
     return a;
   };
+
 
   /* ---------- templates ----------
      Tokens: {N} all names, {A} first honoree's first name, {B} second honoree's first name,
@@ -262,29 +259,34 @@
     ["Notice", "Leftover cake may be claimed in the kitchen. First come, first served."]
   ];
 
+
+  /* ---------- themes ---------- */
+  const THEMES = [
+    { id: "classic",  name: "Classic Broadsheet", swatch: ["#f6f0e1", "#1a1712", "#8a2b1f"], ornament: "",   photo: "mono" },
+    { id: "garden",   name: "Garden Romance",     swatch: ["#fff5f3", "#c2577a", "#7f9a6e"], ornament: "\u2766", photo: "color" },
+    { id: "deco",     name: "Art Deco Gala",      swatch: ["#12151c", "#d8b25a", "#1f6f5c"], ornament: "\u25C6", photo: "color" },
+    { id: "fiesta",   name: "Fiesta Pop",         swatch: ["#fff8e7", "#e6337a", "#13a3a3"], ornament: "\u2605", photo: "color" },
+    { id: "tropical", name: "Tropical Sunset",    swatch: ["#fff4e4", "#0f8b8d", "#f26b4f"], ornament: "\u2600", photo: "color" },
+    { id: "modern",   name: "Modern Magazine",    swatch: ["#ffffff", "#1d2b53", "#ff5a4e"], ornament: "",   photo: "color" }
+  ];
+
   /* ---------- helpers ---------- */
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const lines = (s) => (s || "").split("\n").map((l) => l.trim()).filter(Boolean);
   const splitPair = (line) => {
-    const m = line.match(/^(.*?)\s+[-–—]\s+(.*)$/);
+    const m = line.match(/^(.*?)\s+[-\u2013\u2014]\s+(.*)$/);
     return m ? [m[1].trim(), m[2].trim()] : [line, ""];
   };
   const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
   // Lowercase a leading word only if it's a common word (keeps names like "James" capitalized).
   const COMMON = /^(the|a|an|my|our|his|her|their|its|everyone|every|all|some|guests?|nobody|someone|we|they|it|there|this|that)\b/i;
   const lower = (s) => (COMMON.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
-  const sentence = (s) => (/[.!?”"]$/.test(s) ? s : s + ".");
+  const sentence = (s) => (/[.!?\u201d"]$/.test(s) ? s : s + ".");
+  const unquote = (q) => q.replace(/^["\u201c]|["\u201d]$/g, "");
+  // Only allow image sources we produced: data URLs from the file picker or our own /uploads/ paths.
+  const safeSrc = (u) => (typeof u === "string" && (/^data:image\//.test(u) || /^\/uploads\/[\w-]+\/[\w.-]+$/.test(u)) ? u : "");
 
-  function parseNames(raw) {
-    const parts = (raw || "").split(/\s*(?:&|\+|\band\b|,)\s*/i).map((p) => p.trim()).filter(Boolean);
-    return parts;
-  }
-
-  function readForm() {
-    const d = Object.fromEntries(new FormData(form).entries());
-    delete d.photo;
-    return d;
-  }
+  const parseNames = (raw) => (raw || "").split(/\s*(?:&|\+|\band\b|,)\s*/i).map((p) => p.trim()).filter(Boolean);
 
   function buildTokens(d, cfg) {
     const names = parseNames(d.names);
@@ -295,66 +297,60 @@
     let D = "a day to remember", WD = "a memorable day", short = "";
     if (d.date) {
       const dt = new Date(d.date + "T12:00:00");
-      D = dt.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-      WD = dt.toLocaleDateString("en-US", { weekday: "long" });
-      short = dt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+      if (!isNaN(dt)) {
+        D = dt.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+        WD = dt.toLocaleDateString("en-US", { weekday: "long" });
+        short = dt.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+      }
     }
-    const V = d.venue || "";
-    const C = d.city || "";
+    const V = d.venue || "", C = d.city || "";
     return {
       A, B, N, D, WD, V, C, short,
-      AT: V ? " at " + V : "",
-      AT_CAP: V ? "At " + V : "Here",
-      IN: C ? " in " + C : "",
-      IN_CAP: C ? "In " + C : "Here",
+      AT: V ? " at " + V : "", AT_CAP: V ? "At " + V : "Here",
+      IN: C ? " in " + C : "", IN_CAP: C ? "In " + C : "Here",
       G: d.guests ? Number(d.guests).toLocaleString() : "dozens of",
       X: cfg.noun
     };
   }
+  const fill = (tpl, tk) => tpl.replace(/\{(\w+)\}/g, (_, k) => (k in tk ? tk[k] : "")).replace(/\s{2,}/g, " ");
 
-  const fill = (tpl, tk) => tpl.replace(/\{(\w+)\}/g, (_, k) => (k in tk ? tk[k] : ""))
-    .replace(/\s{2,}/g, " ");
-
-  /* ---------- render ---------- */
-  function render() {
-    const d = readForm();
+  /* ---------- build ----------
+     d: form fields (strings). opts: { seed, photo, guests: [{name, highlight, quote, quoteBy, wish, caption, photos: []}] } */
+  function build(d, opts = {}) {
+    d = Object.assign({ type: "wedding", tone: "classic", theme: "classic", paper: "" }, d);
     const cfg = T[d.type] || T.other;
-    const tone = d.tone || "classic";
-    rand = rng(seed + d.type.length * 7919 + tone.length * 104729);
+    const tone = cfg.headlines[d.tone] ? d.tone : "classic";
+    const theme = THEMES.find((t) => t.id === d.theme) || THEMES[0];
+    rand = rng((opts.seed || 1) + d.type.length * 7919 + tone.length * 104729);
     const tk = buildTokens(d, cfg);
     const f = (t) => esc(fill(t, tk));
+    const guests = (opts.guests || []).filter(Boolean);
 
-    const anyInput = ["names", "venue", "city", "date", "highlights"].some((k) => (d[k] || "").trim());
-    if (!anyInput && !photoData) {
-      paper.innerHTML = `<div class="empty"><p style="font-family:'UnifrakturMaguntia',serif;font-size:42px;margin:0;font-style:normal">Stop the Presses!</p>
-        <p>Fill in the details on the left (or click <b>Load example</b>) and your front page will appear here.</p></div>`;
-      return;
-    }
-
-    const paperName = d.paper.trim() || pick(cfg.papers);
-    const headline = f(pick(cfg.headlines[tone]));
-    const subhead = f(pick(cfg.subheads));
-    const highlights = lines(d.highlights);
-    const quotes = lines(d.quotes).map(splitPair);
+    // Merge guest contributions into the host's lists.
+    const highlights = lines(d.highlights).concat(guests.filter((g) => g.highlight).map((g) => g.highlight.trim()));
+    const quotes = lines(d.quotes).map(splitPair).concat(guests.filter((g) => g.quote).map((g) => [g.quote.trim(), (g.quoteBy || g.name || "").trim()]));
     const timeline = lines(d.timeline).map(splitPair);
     const menu = lines(d.menu);
-    const wishes = lines(d.wishes).map(splitPair);
+    const wishes = lines(d.wishes).map(splitPair).concat(guests.filter((g) => g.wish).map((g) => [g.wish.trim(), (g.name || "A guest").trim()]));
+    const gallery = [];
+    guests.forEach((g) => (g.photos || []).forEach((p) => { const src = safeSrc(p); if (src) gallery.push({ src, caption: g.caption, by: g.name }); }));
 
-    // Lead story: lede, highlight paragraphs, a stock middle paragraph, a quote, closer.
-    const main = highlights.slice(0, 4);
-    const extra = highlights.slice(4);
+    const paperName = (d.paper || "").trim() || pick(cfg.papers);
+    const headline = f(pick(cfg.headlines[tone]));
+    const subhead = f(pick(cfg.subheads));
+
+    // Lead story
+    const main = highlights.slice(0, 4), extra = highlights.slice(4);
     const intros = shuffle(highlightIntros);
-    const paras = [f(pick(cfg.ledes))];
     const middles = shuffle(cfg.middle);
-    paras.push(f(middles[0]));
+    const paras = [f(pick(cfg.ledes)), f(middles[0])];
     main.forEach((h, i) => {
       const intro = intros[i % intros.length];
-      const body = intro.endsWith(": ") ? cap(h) : lower(h);
-      paras.push(esc(intro + sentence(body)));
+      paras.push(esc(intro + sentence(intro.endsWith(": ") ? cap(h) : lower(h))));
     });
     if (quotes[0]) {
       const [q, who] = quotes[0];
-      paras.push(esc(`“${q.replace(/^["“]|["”]$/g, "")},” ${who ? "said " + who : "one guest remarked"}.`));
+      paras.push(esc(`\u201c${unquote(q)},\u201d ${who ? "said " + who : "one guest remarked"}.`));
     }
     if (main.length < 2) paras.push(f(middles[1]));
     paras.push(f(pick(cfg.closers)));
@@ -362,141 +358,85 @@
     let pull = "";
     if (quotes[1] || (quotes[0] && highlights.length > 2)) {
       const [q, who] = quotes[1] || quotes[0];
-      pull = `<blockquote class="pullquote">“${esc(q.replace(/^["“]|["”]$/g, ""))}”${who ? `<cite>— ${esc(who)}</cite>` : ""}</blockquote>`;
+      pull = `<blockquote class="pullquote">\u201c${esc(unquote(q))}\u201d${who ? `<cite>\u2014 ${esc(who)}</cite>` : ""}</blockquote>`;
     }
     const bodyHtml = paras.map((p, i) => `<p>${p}</p>${i === 1 ? pull : ""}`).join("");
 
-    const photo = photoData
-      ? `<img src="${photoData}" alt="${esc(d.caption || "Front-page photo")}">`
-      : `<div class="placeholder">Add a photo in the form to see it printed here</div>`;
-    const caption = d.caption ? `<figcaption>${esc(d.caption)}</figcaption>` : (photoData ? `<figcaption>${esc(tk.N)}${esc(tk.AT)}.</figcaption>` : "");
+    const lead = safeSrc(opts.photo) || (gallery[0] && gallery[0].src) || "";
+    const photo = lead
+      ? `<img src="${lead}" alt="${esc(d.caption || "Front-page photo")}">`
+      : `<div class="placeholder"><span>${theme.ornament || "\u2726"}</span>Add a photo to see it printed here</div>`;
+    const caption = d.caption ? `<figcaption>${esc(d.caption)}</figcaption>` : (lead ? `<figcaption>${esc(tk.N)}${esc(tk.AT)}.</figcaption>` : "");
 
     // Sidebar
     const stats = [];
     if (d.guests) stats.push([tk.G, "Guests"]);
     if (timeline.length) stats.push([timeline.length, "Big moments"]);
     if (menu.length) stats.push([menu.length, "Dishes served"]);
-    stats.push(["∞", "Memories made"]);
+    if (gallery.length) stats.push([gallery.length, "Photos shared"]);
+    if (guests.length) stats.push([guests.length, "Guest reporters"]);
+    stats.push(["\u221e", "Memories made"]);
     if (stats.length % 2) stats.push(["100%", "Joy reported"]);
-    const statsHtml = `<div class="box"><h3>By the Numbers</h3><div class="stats">${stats
-      .map(([n, l]) => `<div><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join("")}</div></div>`;
+    const box = (title, inner, cls = "") => `<div class="box ${cls}"><h3>${title}</h3>${inner}</div>`;
+    const statsHtml = box("By the Numbers", `<div class="stats">${stats.slice(0, 6).map(([n, l]) => `<div><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join("")}</div>`, "box-stats");
+    const timelineHtml = timeline.length ? box("Order of the Day", `<ul class="timeline">${timeline.map(([t, m]) => `<li><b>${esc(m ? t : "")}</b><span>${esc(m || t)}</span></li>`).join("")}</ul>`, "box-timeline") : "";
+    const quotesHtml = quotes.length ? box("Overheard", `<ul class="quotes">${quotes.slice(0, 6).map(([q, w]) => `<li>\u201c${esc(unquote(q))}\u201d${w ? `<span>\u2014 ${esc(w)}</span>` : ""}</li>`).join("")}</ul>`, "box-quotes") : "";
+    const couple = d.type === "wedding" || d.type === "anniversary";
+    const weatherHtml = d.weather ? box("Weather Report", `<p>${esc(d.weather)}. Forecast for ${couple ? "the couple's" : "the"} future: ${esc(pick(["bright and sunny", "warm with zero chance of gloom", "clear skies ahead"]))}.</p>`, "box-weather") : "";
 
-    const timelineHtml = timeline.length
-      ? `<div class="box"><h3>Order of the Day</h3><ul class="timeline">${timeline
-          .map(([t, m]) => `<li><b>${esc(m ? t : "")}</b><span>${esc(m || t)}</span></li>`).join("")}</ul></div>`
-      : "";
-    const quotesHtml = quotes.length
-      ? `<div class="box"><h3>Overheard</h3><ul class="quotes">${quotes
-          .map(([q, w]) => `<li>“${esc(q.replace(/^["“]|["”]$/g, ""))}”${w ? `<span>— ${esc(w)}</span>` : ""}</li>`).join("")}</ul></div>`
-      : "";
-    const weatherHtml = d.weather
-      ? `<div class="box"><h3>Weather Report</h3><p>${esc(d.weather)}. Forecast for the couple's future: ${esc(pick(["bright and sunny", "warm with zero chance of gloom", "clear skies ahead"]))}.</p></div>`.replace("the couple's", d.type === "wedding" || d.type === "anniversary" ? "the couple's" : "the")
+    // Guest photo gallery
+    const galleryHtml = gallery.length > (lead === (gallery[0] && gallery[0].src) ? 1 : 0)
+      ? `<section class="gallery"><h3 class="section-title">Snapshots from the Guests</h3><div class="gallery-grid">${gallery
+          .filter((g) => g.src !== lead).slice(0, 9)
+          .map((g) => `<figure><img src="${g.src}" alt="${esc(g.caption || "Guest photo")}"><figcaption>${esc(g.caption || "")}${g.by ? ` <i>\u2014 ${esc(g.by)}</i>` : ""}</figcaption></figure>`).join("")}</div></section>`
       : "";
 
     // Lower section
     const second = extra[0] || highlights[highlights.length - 1];
     const secondHtml = second
-      ? `<div class="box"><h3>${esc(pick(sideTitles))}</h3><h4>${esc(cap(second.replace(/[.!]$/, "")))}</h4>
+      ? box(esc(pick(sideTitles)), `<h4>${esc(cap(second.replace(/[.!]$/, "")))}</h4>
          <p>${esc(pick(["Reports from the scene confirm", "Multiple sources have verified", "It has come to our attention"]))} that ${esc(lower(second).replace(/[.!]$/, ""))}. ${esc(pick(["Further investigation is ongoing.", "Reactions were overwhelmingly positive.", "Nobody present will soon forget it."]))}</p>
-         ${extra.slice(1).map((h) => `<p>• ${esc(sentence(cap(h)))}</p>`).join("")}</div>`
-      : `<div class="box"><h3>Editor's Note</h3><p>${f(pick(cfg.middle))}</p></div>`;
+         ${extra.slice(1, 6).map((h) => `<p class="bullet">${esc(sentence(cap(h)))}</p>`).join("")}`)
+      : box("Editor's Note", `<p>${f(pick(cfg.middle))}</p>`);
     const menuHtml = menu.length
-      ? `<div class="box"><h3>On the Menu</h3><p><i>Our food critic awards ${"★".repeat(5)}</i></p><ul>${menu.map((m) => `<li>❦ ${esc(m)}</li>`).join("")}</ul></div>`
-      : `<div class="box"><h3>Society Notes</h3><p>${f(pick(cfg.middle))}</p></div>`;
-    const ads = wishes.map(([m, w]) => ["Notice", m + (w ? " — " + w : "")]).concat(shuffle(fillerAds)).slice(0, Math.max(4, wishes.length));
-    const adsHtml = `<div class="box"><h3>Notices &amp; Well-Wishes</h3><div class="classifieds">${ads
-      .map(([h, t]) => `<p><b>${esc(h)}</b>${esc(t)}</p>`).join("")}</div></div>`;
+      ? box("On the Menu", `<p class="critic">Our food critic awards \u2605\u2605\u2605\u2605\u2605</p><ul class="menu">${menu.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>`, "box-menu")
+      : box("Society Notes", `<p>${f(pick(cfg.middle))}</p>`);
+    const ads = wishes.map(([m, w]) => ["Notice", m + (w ? " \u2014 " + w : "")]).concat(shuffle(fillerAds)).slice(0, Math.max(4, Math.min(wishes.length, 10)));
+    const adsHtml = box("Notices &amp; Well-Wishes", `<div class="classifieds">${ads.map(([h, t]) => `<p><b>${esc(h)}</b>${esc(t)}</p>`).join("")}</div>`, "box-ads");
 
-    const vol = d.date ? new Date(d.date + "T12:00:00").getFullYear() : new Date().getFullYear();
+    const vol = d.date && !isNaN(new Date(d.date)) ? new Date(d.date + "T12:00:00").getFullYear() : new Date().getFullYear();
+    const orn = theme.ornament ? `<span class="orn">${theme.ornament}</span>` : "";
 
-    paper.innerHTML = `
+    return {
+      themeClass: "theme-" + theme.id,
+      html: `
       <header class="masthead">
         <div class="ears">
           <div class="ear">${d.weather ? "Weather: " + esc(d.weather) : "All the News Fit to Celebrate"}</div>
-          <h1>${esc(paperName)}</h1>
+          <h1>${orn}${esc(paperName)}${orn}</h1>
           <div class="ear">Special ${esc(cap(cfg.noun))} Edition</div>
         </div>
         <div class="dateline">
-          <span>Vol. ${vol} · No. 1</span>
-          <span>${esc(tk.short || "Commemorative Edition")}${tk.C ? " · " + esc(tk.C) : ""}</span>
+          <span>Vol. ${vol} \u00b7 No. 1</span>
+          <span>${esc(tk.short || "Commemorative Edition")}${tk.C ? " \u00b7 " + esc(tk.C) : ""}</span>
           <span>Price: ${esc(cfg.price)}</span>
         </div>
       </header>
-      <h2 class="headline">${headline}</h2>
+      <h2 class="headline"><span>${headline}</span></h2>
       <p class="subhead">${subhead}</p>
       <div class="front">
         <div class="main">
           <figure class="lead">${photo}${caption}</figure>
-          <div class="byline">By Our Special Correspondent${tk.C ? " · " + esc(tk.C.toUpperCase()) : ""}</div>
+          <div class="byline">By Our Special Correspondent${tk.C ? " \u00b7 " + esc(tk.C.toUpperCase()) : ""}</div>
           <div class="columns">${bodyHtml}</div>
         </div>
         <aside class="side">${statsHtml}${timelineHtml}${quotesHtml}${weatherHtml}</aside>
       </div>
+      ${galleryHtml}
       <section class="lower">${secondHtml}${menuHtml}${adsHtml}</section>
-      <p class="footer-note">Printed with love · A keepsake edition · ${esc(tk.D)}</p>`;
+      <p class="footer-note">Printed with love \u00b7 A keepsake edition \u00b7 ${esc(tk.D)}</p>`
+    };
   }
 
-  /* ---------- persistence (best effort) ---------- */
-  function save() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...readForm(), seed })); } catch (_) { /* ignore */ }
-  }
-  function load() {
-    try {
-      const data = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-      if (!data) return;
-      if (data.seed) seed = data.seed;
-      setForm(data);
-    } catch (_) { /* ignore */ }
-  }
-  function setForm(data) {
-    for (const el of form.elements) {
-      if (el.name && el.type !== "file" && el.name in data) el.value = data[el.name];
-    }
-  }
-
-  const example = {
-    type: "wedding", tone: "classic", paper: "",
-    names: "Priya Sharma & James Carter",
-    date: "2026-10-17", guests: "180",
-    venue: "Rosewood Gardens", city: "Austin, Texas",
-    weather: "Sunny, 72°F with a light breeze",
-    highlights: [
-      "James teared up before Priya was even halfway down the aisle",
-      "the flower girl stole the show by throwing petals directly at the officiant",
-      "Grandma Kamala won the dance-off against three groomsmen",
-      "the best man's toast included a surprise PowerPoint presentation",
-      "A sudden breeze carried the veil into the oak tree for a perfect photo"
-    ].join("\n"),
-    timeline: "4:00 PM - Ceremony begins\n4:40 PM - Pronounced husband and wife\n6:00 PM - Grand entrance\n6:30 PM - First dance\n8:15 PM - Cake cutting\n10:30 PM - Sparkler send-off",
-    quotes: "I knew it on our very first date - Priya\nShe laughed at my jokes. That was it for me - James\nI've never seen my son smile this much - Mrs. Carter",
-    menu: "Butter chicken and garlic naan\nTexas brisket sliders\nMango lassi bar\nThree-tier lemon raspberry cake",
-    wishes: "Wishing you a lifetime of laughter - The Patels\nWelcome to the family, Priya! - Uncle Rob\nNow go clean your apartment - Your roommates",
-    caption: "The newlyweds share a quiet moment under the old oak tree"
-  };
-
-  /* ---------- events ---------- */
-  form.addEventListener("input", (e) => {
-    if (e.target.type === "file") return;
-    render(); save();
-  });
-  document.getElementById("photo").addEventListener("change", (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) { photoData = ""; render(); return; }
-    const reader = new FileReader();
-    reader.onload = () => { photoData = reader.result; render(); };
-    reader.readAsDataURL(file);
-  });
-  document.getElementById("regen").addEventListener("click", () => {
-    seed = Math.floor(Math.random() * 1e9); render(); save();
-  });
-  document.getElementById("example").addEventListener("click", () => {
-    form.reset(); setForm(example); render(); save();
-  });
-  document.getElementById("clear").addEventListener("click", () => {
-    form.reset(); photoData = ""; render(); save();
-  });
-  document.getElementById("print").addEventListener("click", () => window.print());
-
-  load();
-  render();
+  window.Gazette = { build, THEMES, TYPES: Object.keys(T) };
 })();

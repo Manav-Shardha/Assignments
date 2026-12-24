@@ -1,0 +1,101 @@
+"use strict";
+const { test, before, after } = require("node:test");
+const assert = require("node:assert");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+
+process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "gazette-"));
+const app = require("../server.js");
+let server, base;
+before(() => new Promise((r) => { server = app.listen(0, () => { base = `http://127.0.0.1:${server.address().port}`; r(); }); }));
+after(() => { server.close(); fs.rmSync(process.env.DATA_DIR, { recursive: true, force: true }); });
+
+// 1x1 PNG
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+const j = (r) => r.json();
+
+test("full host + guest flow", async () => {
+  const created = await fetch(`${base}/api/events`, { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ details: { names: "A & B", theme: "garden", leadPhoto: "https://evil/x.png", bogus: 1 } }) }).then(j);
+  assert.ok(created.id && created.key);
+  const H = { "X-Admin-Key": created.key };
+
+  // Host view requires the key
+  assert.strictEqual((await fetch(`${base}/api/events/${created.id}`)).status, 403);
+  assert.strictEqual((await fetch(`${base}/api/events/${created.id}`, { headers: { "X-Admin-Key": "wrong" } })).status, 403);
+  const ev = await fetch(`${base}/api/events/${created.id}`, { headers: H }).then(j);
+  assert.strictEqual(ev.details.names, "A & B");
+  assert.strictEqual(ev.details.leadPhoto, "", "external photo URLs are dropped");
+  assert.ok(!("bogus" in ev.details));
+  assert.ok(!("keyHash" in ev));
+
+  // Public view shows only safe fields
+  const pub = await fetch(`${base}/api/events/${created.id}/public`).then(j);
+  assert.deepStrictEqual(Object.keys(pub).sort(), ["date", "id", "names", "paper", "theme", "type"]);
+
+  // Guest contributes text + photo (non-image is silently dropped)
+  const fd = new FormData();
+  fd.append("name", "Aunt Meera"); fd.append("wish", "Congrats!"); fd.append("highlight", "Great dancing");
+  fd.append("photos", new Blob([PNG], { type: "image/png" }), "a.png");
+  fd.append("photos", new Blob(["<script>"], { type: "text/html" }), "x.html");
+  const c = await fetch(`${base}/api/events/${created.id}/contributions`, { method: "POST", body: fd });
+  assert.strictEqual(c.status, 201);
+
+  const ev2 = await fetch(`${base}/api/events/${created.id}`, { headers: H }).then(j);
+  assert.strictEqual(ev2.contributions.length, 1);
+  const contrib = ev2.contributions[0];
+  assert.strictEqual(contrib.photos.length, 1);
+  assert.match(contrib.photos[0], new RegExp(`^/uploads/${created.id}/[\\w-]+\\.png$`));
+  const img = await fetch(base + contrib.photos[0]);
+  assert.strictEqual(img.status, 200);
+  assert.strictEqual(img.headers.get("content-type"), "image/png");
+
+  // Empty contribution rejected
+  const empty = new FormData(); empty.append("name", "x");
+  assert.strictEqual((await fetch(`${base}/api/events/${created.id}/contributions`, { method: "POST", body: empty })).status, 400);
+
+  // Host sets a guest photo as lead, hides, then deletes the contribution
+  const put = await fetch(`${base}/api/events/${created.id}`, { method: "PUT", headers: { ...H, "Content-Type": "application/json" },
+    body: JSON.stringify({ details: { ...ev2.details, leadPhoto: contrib.photos[0] } }) });
+  assert.strictEqual(put.status, 200);
+  await fetch(`${base}/api/events/${created.id}/contributions/${contrib.id}`, { method: "PATCH", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify({ hidden: true }) });
+  assert.strictEqual((await fetch(`${base}/api/events/${created.id}`, { headers: H }).then(j)).contributions[0].hidden, true);
+  assert.strictEqual((await fetch(`${base}/api/events/${created.id}/contributions/${contrib.id}`, { method: "DELETE" })).status, 403);
+  assert.strictEqual((await fetch(`${base}/api/events/${created.id}/contributions/${contrib.id}`, { method: "DELETE", headers: H })).status, 200);
+  const ev3 = await fetch(`${base}/api/events/${created.id}`, { headers: H }).then(j);
+  assert.strictEqual(ev3.contributions.length, 0);
+  assert.strictEqual(ev3.details.leadPhoto, "", "lead photo cleared when its contribution is deleted");
+  assert.strictEqual((await fetch(base + contrib.photos[0])).status, 404, "photo file removed");
+});
+
+test("host lead photo upload needs the key", async () => {
+  const { id, key } = await fetch(`${base}/api/events`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(j);
+  const fd = () => { const f = new FormData(); f.append("photo", new Blob([PNG], { type: "image/png" }), "l.png"); return f; };
+  assert.strictEqual((await fetch(`${base}/api/events/${id}/lead`, { method: "POST", body: fd() })).status, 403);
+  const r = await fetch(`${base}/api/events/${id}/lead`, { method: "POST", body: fd(), headers: { "X-Admin-Key": key } }).then(j);
+  assert.match(r.url, new RegExp(`^/uploads/${id}/`));
+  assert.strictEqual(fs.readdirSync(path.join(process.env.DATA_DIR, "uploads", id)).length, 1, "rejected upload left no file");
+});
+
+test("concurrent guest posts are all kept", async () => {
+  const { id, key } = await fetch(`${base}/api/events`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(j);
+  await Promise.all(Array.from({ length: 15 }, (_, i) => { const f = new FormData(); f.append("wish", "w" + i); return fetch(`${base}/api/events/${id}/contributions`, { method: "POST", body: f }); }));
+  const ev = await fetch(`${base}/api/events/${id}`, { headers: { "X-Admin-Key": key } }).then(j);
+  assert.strictEqual(ev.contributions.length, 15);
+});
+
+test("unknown event and guest page", async () => {
+  assert.strictEqual((await fetch(`${base}/api/events/nope-nope/public`)).status, 404);
+  const f = new FormData(); f.append("wish", "x");
+  assert.strictEqual((await fetch(`${base}/api/events/doesnotexist/contributions`, { method: "POST", body: f })).status, 404);
+  const g = await fetch(`${base}/e/anything`);
+  assert.match(await g.text(), /Add to the Paper/);
+});
+
+test("qr code svg", async () => {
+  const { id } = await fetch(`${base}/api/events`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(j);
+  const r = await fetch(`${base}/api/events/${id}/qr.svg`);
+  assert.strictEqual(r.headers.get("content-type"), "image/svg+xml; charset=utf-8");
+  assert.match(await r.text(), /<svg/);
+});

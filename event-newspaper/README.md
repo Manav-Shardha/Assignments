@@ -1,15 +1,68 @@
 # Event Gazette
 
-A small website that turns a special occasion (wedding, birthday, anniversary, graduation,
-baby shower, retirement, or any celebration) into a vintage-style newspaper front page.
+Turn a wedding, birthday, anniversary, graduation, baby shower, retirement or any celebration
+into a keepsake newspaper front page. Guests can scan a QR code and add their own photos,
+favourite moments, quotes and messages from their phones, and those appear in the paper.
 
-## How to use
-1. Open `index.html` in any browser (no server or install needed).
-2. Fill in the details: names, date, venue, highlights, timeline, quotes, menu, well-wishes, and a photo.
-3. The front page updates as you type. Click **New headlines** to get different wording,
-   pick a **Tone** (classic, playful, tabloid), and click **Print / Save PDF** to keep a copy.
+## Features
+- **Six themes:** Classic Broadsheet, Garden Romance, Art Deco Gala, Fiesta Pop, Tropical Sunset, Modern Magazine.
+- **Three writing styles** (classic, playful, tabloid) and a **New headlines** button that rewrites the wording.
+- **Guest collection:** the host gets a guest link and QR code. Guests upload up to 6 photos and write a moment, a quote and a message.
+  The host can hide or delete any contribution and pick any guest photo as the front-page picture.
+- Guest photos fill a "Snapshots from the Guests" section, and their words feed the story, "Overheard" and "Well-Wishes".
+- **Print / Save PDF** prints only the newspaper, in colour.
+- Works on phones; photos are shrunk in the browser before upload.
 
-Click **Load example** to see a sample wedding edition.
+## Run it
 
-Everything runs in the browser; nothing is uploaded. Your form entries (not the photo) are
-remembered in your browser between visits.
+Needs Node.js 18 or newer.
+
+```bash
+cd event-newspaper
+npm install
+npm start          # http://localhost:3000
+npm test           # API tests
+```
+
+- Open `http://localhost:3000`, fill in the details or click **Load example**, and pick a theme.
+- Click **📸 Collect guest photos**. You're taken to your private host page: **bookmark it**, because its address is the host key.
+- Share the guest link or QR code. New contributions show up on the host page automatically, about every 15 seconds.
+
+Without the server you can still open `public/index.html` directly in a browser to design and print a paper; only guest collection needs the server.
+
+### Settings (environment variables)
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `3000` | Port to listen on |
+| `DATA_DIR` | `./data` | Where events (JSON) and uploaded photos are stored |
+| `PUBLIC_URL` | detected | Public address used in QR codes, e.g. `https://gazette.example.com` |
+| `TRUST_PROXY` | off | Set to `1` when running behind a hosting proxy (Render, Fly, Railway) so links use https |
+
+Shareable sample links: `/?example=1&theme=garden` opens the example in a given theme (useful for ads and Pinterest pins).
+
+## Putting it online
+It's a single Node app that stores everything on disk, so any host that runs Node and gives you a
+**persistent disk** works (for example Render, Railway or Fly.io). Point `DATA_DIR` at the persistent disk,
+and set `PUBLIC_URL` and `TRUST_PROXY=1`. Hosts without a persistent disk will lose uploads on every restart.
+
+## Before charging customers
+This is a working product, not yet a business. Still missing:
+- **Payments** (e.g. Stripe Checkout) and a paywall, for example on the print-quality PDF or on guest collection.
+- **Host accounts / email login**. Right now the host link *is* the password, and if it's lost it can't be recovered.
+- **Photo storage that scales** (S3 or Cloudflare R2) and backups, plus automatic deletion of old events.
+- **A privacy policy and terms**, since you'd be storing guests' photos.
+- Stronger abuse protection. There's a basic per-IP upload limit and a cap of 500 contributions per event.
+
+## Files
+```
+server.js              Express server: API, uploads, QR codes
+public/index.html      Host page (designer + live dashboard)
+public/guest.html      Guest upload page (/e/<event-id>)
+public/css/style.css   App styles and the six newspaper themes
+public/js/generator.js Writes the newspaper (templates, themes)
+public/js/app.js       Host page logic
+public/js/guest.js     Guest page logic
+public/js/util.js      Shared helpers (image shrinking, API calls)
+test/api.test.js       API tests (node --test)
+GO-TO-MARKET.md        Where to sell and advertise it
+```
