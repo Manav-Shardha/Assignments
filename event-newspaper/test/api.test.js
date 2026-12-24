@@ -99,3 +99,25 @@ test("qr code svg", async () => {
   assert.strictEqual(r.headers.get("content-type"), "image/svg+xml; charset=utf-8");
   assert.match(await r.text(), /<svg/);
 });
+
+test("owner-only mode", async () => {
+  const { spawn } = require("node:child_process");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gazette-owner-"));
+  const child = spawn(process.execPath, [path.join(__dirname, "..", "server.js")], { env: { ...process.env, PORT: "3987", DATA_DIR: dir, OWNER_PASSWORD: "s3cret", SHOP_URL: "https://etsy.com/x" } });
+  try {
+    await new Promise((r) => child.stdout.on("data", r));
+    const b = "http://127.0.0.1:3987";
+    assert.deepStrictEqual(await fetch(`${b}/api/config`).then(j), { ownerOnly: true, shopUrl: "https://etsy.com/x" });
+    const post = (pw) => fetch(`${b}/api/events`, { method: "POST", headers: { "Content-Type": "application/json", ...(pw ? { "X-Owner-Password": pw } : {}) }, body: JSON.stringify({ order: "123", details: { names: "C & D" } }) });
+    assert.strictEqual((await post()).status, 403);
+    assert.strictEqual((await post("wrong")).status, 403);
+    const ok = await post("s3cret"); assert.strictEqual(ok.status, 201);
+    const { id } = await ok.json();
+    assert.strictEqual((await fetch(`${b}/api/owner/events`)).status, 403);
+    const list = await fetch(`${b}/api/owner/events`, { headers: { "X-Owner-Password": "s3cret" } }).then(j);
+    assert.strictEqual(list.length, 1); assert.strictEqual(list[0].order, "123"); assert.strictEqual(list[0].id, id);
+    // Guests can still contribute without any password
+    const f = new FormData(); f.append("wish", "yay");
+    assert.strictEqual((await fetch(`${b}/api/events/${id}/contributions`, { method: "POST", body: f })).status, 201);
+  } finally { child.kill(); fs.rmSync(dir, { recursive: true, force: true }); }
+});

@@ -92,6 +92,18 @@
   /* ---------- live mode: collect guest contributions ---------- */
   const goLive = document.getElementById("golive");
   if (live) { goLive.hidden = true; document.getElementById("golive-note").hidden = true; }
+  // In selling mode the server only lets the shop owner start guest collection: point visitors to the shop.
+  else api("/api/config").then((cfg) => {
+    if (!cfg || !cfg.ownerOnly) return;
+    const note = document.getElementById("golive-note");
+    if (cfg.shopUrl && /^https:\/\//.test(cfg.shopUrl)) {
+      const a = document.createElement("a");
+      a.className = goLive.className; a.href = cfg.shopUrl; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = "📸 Get guest photo collection";
+      goLive.replaceWith(a);
+    } else goLive.hidden = true;
+    note.textContent = "Designing and printing is free. Guest photo collection (link, QR code and live uploads) comes with a purchase.";
+  }).catch(() => { /* opened without the server: offline designer */ });
   goLive.addEventListener("click", async () => {
     goLive.disabled = true;
     try {

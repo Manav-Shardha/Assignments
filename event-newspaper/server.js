@@ -14,6 +14,10 @@ const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, "data
 const EVENTS_DIR = path.join(DATA_DIR, "events");
 const UPLOADS_DIR = path.join(DATA_DIR, "uploads");
 const MAX_CONTRIBUTIONS = 500;
+// Selling mode: when OWNER_PASSWORD is set, only the shop owner can start guest collection
+// (e.g. after an Etsy order). Everyone can still design and print a paper for free.
+const OWNER_PASSWORD = process.env.OWNER_PASSWORD || "";
+const SHOP_URL = process.env.SHOP_URL || "";
 fs.mkdirSync(EVENTS_DIR, { recursive: true });
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
@@ -111,9 +115,19 @@ function rateLimit(req, res, next) {
 setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (!v.some((t) => now - t < 600000)) hits.delete(k); }, 600000).unref();
 
 /* ---------- API ---------- */
+function isOwner(req) {
+  if (!OWNER_PASSWORD) return true;
+  const a = Buffer.from(hashKey(req.get("X-Owner-Password") || "")), b = Buffer.from(hashKey(OWNER_PASSWORD));
+  return crypto.timingSafeEqual(a, b);
+}
+
+app.get("/api/config", (req, res) => res.json({ ownerOnly: Boolean(OWNER_PASSWORD), shopUrl: SHOP_URL }));
+
 app.post("/api/events", async (req, res) => {
+  if (!isOwner(req)) return res.status(403).json({ error: "Guest photo collection is available with a purchase", shopUrl: SHOP_URL });
   const id = newId(8), key = newId(18);
-  const ev = { id, keyHash: hashKey(key), createdAt: new Date().toISOString(), details: cleanDetails(req.body && req.body.details, id), contributions: [] };
+  const ev = { id, keyHash: hashKey(key), createdAt: new Date().toISOString(), details: cleanDetails(req.body && req.body.details, id), contributions: [],
+    order: str(req.body && req.body.order, 80) };
   await writeEvent(ev);
   res.status(201).json({ id, key });
 });
@@ -133,6 +147,19 @@ app.put("/api/events/:id", (req, res) => withLock(req.params.id, async () => {
   await writeEvent(ev);
   res.json({ ok: true });
 }));
+
+// Shop owner: list events (no host keys; those are only shown once, when created).
+app.get("/api/owner/events", async (req, res) => {
+  if (!OWNER_PASSWORD || !isOwner(req)) return res.status(403).json({ error: "Owner password required" });
+  const files = (await fsp.readdir(EVENTS_DIR)).filter((f) => f.endsWith(".json"));
+  const list = [];
+  for (const f of files) {
+    const ev = await readEvent(f.slice(0, -5));
+    if (ev) list.push({ id: ev.id, createdAt: ev.createdAt, names: ev.details.names, order: ev.order || "", contributions: ev.contributions.length });
+  }
+  list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  res.json(list);
+});
 
 // What guests see: just enough to personalise the upload page.
 app.get("/api/events/:id/public", async (req, res) => {

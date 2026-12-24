@@ -37,8 +37,16 @@ Without the server you can still open `public/index.html` directly in a browser 
 | `DATA_DIR` | `./data` | Where events (JSON) and uploaded photos are stored |
 | `PUBLIC_URL` | detected | Public address used in QR codes, e.g. `https://gazette.example.com` |
 | `TRUST_PROXY` | off | Set to `1` when running behind a hosting proxy (Render, Fly, Railway) so links use https |
+| `OWNER_PASSWORD` | off | **Selling mode.** Only you can start guest collection, from `/owner` (the order desk). Visitors can still design and print for free |
+| `SHOP_URL` | none | In selling mode, the "Get guest photo collection" button links here (e.g. your Etsy listing) |
 
 Shareable sample links: `/?example=1&theme=garden` opens the example in a given theme (useful for ads and Pinterest pins).
+
+## Selling on Etsy
+Set `OWNER_PASSWORD` and `SHOP_URL`. For each order, open `/owner`, create the customer's event, and paste the
+message it gives you into Etsy Messages. The listing text, tags, pin titles and a step-by-step guide are in
+`marketing/ETSY-AND-PINTEREST.md`. The listing images, pins and the buyer's thank-you PDF are in `marketing/out/`.
+Rebuild them with `SITE_URL=https://your-address node marketing/build.js` (needs Playwright).
 
 ## Putting it online
 It's a single Node app that stores everything on disk, so any host that runs Node and gives you a
@@ -47,7 +55,7 @@ and set `PUBLIC_URL` and `TRUST_PROXY=1`. Hosts without a persistent disk will l
 
 ## Before charging customers
 This is a working product, not yet a business. Still missing:
-- **Payments** (e.g. Stripe Checkout) and a paywall, for example on the print-quality PDF or on guest collection.
+- **Payments on your own site** (e.g. Stripe Checkout). Etsy handles payment for Etsy orders, using selling mode above.
 - **Host accounts / email login**. Right now the host link *is* the password, and if it's lost it can't be recovered.
 - **Photo storage that scales** (S3 or Cloudflare R2) and backups, plus automatic deletion of old events.
 - **A privacy policy and terms**, since you'd be storing guests' photos.
@@ -64,5 +72,7 @@ public/js/app.js       Host page logic
 public/js/guest.js     Guest page logic
 public/js/util.js      Shared helpers (image shrinking, API calls)
 test/api.test.js       API tests (node --test)
+public/owner.html      Order desk for setting up customers' events (selling mode)
+marketing/             Etsy and Pinterest kit: images, thank-you PDF, listing text
 GO-TO-MARKET.md        Where to sell and advertise it
 ```

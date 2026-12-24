@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Order Desk</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-bar"><a class="brand" href="./"><span class="brand-mark">G</span><span><h1>Order Desk</h1><p>Set up an event for a customer, then send them their links.</p></span></a></header>
+  <main class="guest-wrap" style="max-width:680px">
+    <form id="new" class="panel" autocomplete="off">
+      <label>Owner password <input type="password" name="pw" required></label>
+      <div class="row">
+        <label>Etsy order number <input name="order" placeholder="3124567890"></label>
+        <label>Guest(s) of honour <input name="names" placeholder="Priya & James" required></label>
+      </div>
+      <div class="row">
+        <label>Event
+          <select name="type"><option value="wedding">Wedding</option><option value="birthday">Birthday</option><option value="anniversary">Anniversary</option><option value="graduation">Graduation</option><option value="babyshower">Baby shower</option><option value="retirement">Retirement</option><option value="other">Other</option></select>
+        </label>
+        <label>Theme
+          <select name="theme"><option value="classic">Classic Broadsheet</option><option value="garden">Garden Romance</option><option value="deco">Art Deco Gala</option><option value="fiesta">Fiesta Pop</option><option value="tropical">Tropical Sunset</option><option value="modern">Modern Magazine</option></select>
+        </label>
+      </div>
+      <label>Date <input type="date" name="date"></label>
+      <button class="btn primary" type="submit">Create event</button>
+      <div id="result"></div>
+    </form>
+    <section class="panel" style="margin-top:16px">
+      <h2 style="margin:0;font-size:15px;display:flex;justify-content:space-between">All events <button class="btn ghost small" id="load" type="button">Refresh</button></h2>
+      <div id="list" class="notice">Enter your password above, then press Refresh.</div>
+    </section>
+  </main>
+  <script src="js/util.js"></script>
+  <script>
+  (() => {
+    const { esc, api } = window.GazetteUtil;
+    const form = document.getElementById("new");
+    const pw = () => form.pw.value;
+    // api() only sends X-Admin-Key, so call fetch directly with the owner header.
+    async function ownerFetch(path, opts = {}) {
+      const res = await fetch(path, Object.assign({}, opts, { headers: Object.assign({ "X-Owner-Password": pw(), "Content-Type": "application/json" }, opts.headers || {}) }));
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error((data && data.error) || res.status);
+      return data;
+    }
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = Object.fromEntries(new FormData(form));
+      const out = document.getElementById("result");
+      try {
+        const r = await ownerFetch("/api/events", { method: "POST", body: JSON.stringify({ order: f.order, details: { names: f.names, type: f.type, theme: f.theme, date: f.date } }) });
+        const host = `${location.origin}/?event=${r.id}&key=${r.key}`, guest = `${location.origin}/e/${r.id}`;
+        const msg = `Hi! Your Event Gazette is ready 🎉\n\nYOUR PRIVATE HOST LINK (bookmark it, don't share it):\n${host}\n\nGUEST LINK (share this, or print the QR code from your host page):\n${guest}\n\nOpen your host link to fill in the details, pick your theme and watch guest photos arrive. When you're done, press "Print / Save PDF".`;
+        out.innerHTML = `<div class="live"><p><b>Created.</b> The host link is shown only once. Copy the message below into Etsy Messages now.</p>
+          <textarea rows="11" readonly id="msg">${esc(msg)}</textarea><button class="btn small" type="button" id="cp">Copy message</button></div>`;
+        document.getElementById("cp").onclick = (ev) => navigator.clipboard.writeText(msg).then(() => (ev.target.textContent = "Copied!"));
+        form.order.value = ""; form.names.value = "";
+      } catch (err) { out.innerHTML = `<p class="warn">${esc(err.message)}</p>`; }
+    });
+    document.getElementById("load").addEventListener("click", async () => {
+      const list = document.getElementById("list");
+      try {
+        const rows = await ownerFetch("/api/owner/events");
+        list.innerHTML = rows.length ? `<table style="width:100%;font-size:13px;border-collapse:collapse">${rows.map((r) =>
+          `<tr style="border-top:1px solid var(--line)"><td>${esc(r.createdAt.slice(0, 10))}</td><td>${esc(r.names || "—")}</td><td>${esc(r.order || "")}</td><td>${r.contributions} posts</td><td><a href="/e/${esc(r.id)}" target="_blank">guest page</a></td></tr>`).join("")}</table>` : "No events yet.";
+      } catch (err) { list.innerHTML = `<p class="warn">${esc(err.message)}</p>`; }
+    });
+  })();
+  </script>
+</body>
+</html>
