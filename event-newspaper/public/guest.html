@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="same-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add to the Paper</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@400;500;600;700&family=UnifrakturMaguntia&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="guest-wrap">
+    <header class="guest-hero">
+      <p class="kicker" id="kicker">You're a reporter today</p>
+      <h1 id="title">Add to the Paper</h1>
+      <p id="sub">Share your photos and favourite moments. They'll be printed in the keepsake newspaper.</p>
+    </header>
+
+    <form id="gform" class="panel" autocomplete="off">
+      <label>Your name <input name="name" maxlength="80" placeholder="Aunt Meera" required></label>
+
+      <label class="drop" for="gphotos">
+        <span>📷</span> Add photos <small>(up to 6)</small>
+        <input type="file" id="gphotos" accept="image/*" multiple>
+      </label>
+      <div class="previews" id="previews"></div>
+      <label>Photo caption <input name="caption" maxlength="140" placeholder="The first dance!"></label>
+
+      <label>Your favourite moment <small>(it may make the front page)</small>
+        <textarea name="highlight" rows="2" maxlength="300" placeholder="The groom's dad crying during the vows"></textarea>
+      </label>
+      <div class="row">
+        <label>Something someone said <input name="quote" maxlength="200" placeholder="Best day ever!"></label>
+        <label>Who said it? <input name="quoteBy" maxlength="80" placeholder="The bride"></label>
+      </div>
+      <label>A message for them <small>(goes in Well-Wishes)</small>
+        <textarea name="wish" rows="2" maxlength="300" placeholder="So happy for you both!"></textarea>
+      </label>
+      <button class="btn primary" type="submit" id="gsubmit" style="justify-content:center;padding:12px">Send to the newsroom ✉️</button>
+      <p class="notice" id="gstatus"></p>
+    </form>
+  </div>
+  <script src="/js/util.js"></script>
+  <script src="/js/guest.js"></script>
+</body>
+</html>

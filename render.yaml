@@ -1,0 +1,31 @@
+# Render Blueprint for Event Gazette (the app lives in event-newspaper/).
+# Render: New → Blueprint → pick this repository. Values marked "sync: false" are asked for once, in the dashboard.
+services:
+  - type: web
+    name: event-gazette
+    runtime: node
+    rootDir: event-newspaper
+    plan: starter            # a paid plan is required to attach a disk
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    autoDeploy: true
+    disk:
+      name: gazette-data     # events and guest photos survive restarts and deploys
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATA_DIR
+        value: /var/data
+      - key: TRUST_PROXY
+        value: "1"
+      - key: RETENTION_DAYS   # delete events and their photos after ~6 months
+        value: "180"
+      - key: OWNER_PASSWORD   # your order-desk password (selling mode); choose a long one
+        sync: false
+      - key: SHOP_URL         # your Etsy listing URL (can be added later)
+        sync: false
+      - key: PUBLIC_URL       # e.g. https://yourdomain.com once your domain is connected
+        sync: false
