@@ -267,7 +267,13 @@
     { id: "deco",     name: "Art Deco Gala",      swatch: ["#12151c", "#d8b25a", "#1f6f5c"], ornament: "\u25C6", photo: "color" },
     { id: "fiesta",   name: "Fiesta Pop",         swatch: ["#fff8e7", "#e6337a", "#13a3a3"], ornament: "\u2605", photo: "color" },
     { id: "tropical", name: "Tropical Sunset",    swatch: ["#fff4e4", "#0f8b8d", "#f26b4f"], ornament: "\u2600", photo: "color" },
-    { id: "modern",   name: "Modern Magazine",    swatch: ["#ffffff", "#1d2b53", "#ff5a4e"], ornament: "",   photo: "color" }
+    { id: "modern",   name: "Modern Magazine",    swatch: ["#ffffff", "#1d2b53", "#ff5a4e"], ornament: "",   photo: "color" },
+    { id: "boho",     name: "Boho Terracotta",    swatch: ["#f5ebe0", "#c0654a", "#7d8450"], ornament: "\u273F", photo: "color" },
+    { id: "winter",   name: "Winter Wonderland",  swatch: ["#eef5fb", "#1f3a5f", "#9fc3e6"], ornament: "\u2744", photo: "color" },
+    { id: "marigold", name: "Marigold Festive",   swatch: ["#fff4dc", "#c2185b", "#f59e0b"], ornament: "\u2741", photo: "color" },
+    { id: "rustic",   name: "Rustic Kraft",       swatch: ["#c8a97e", "#3b2a1a", "#fdf8ef"], ornament: "\u2767", photo: "warm" },
+    { id: "tabloid",  name: "Tabloid Scoop",      swatch: ["#ffffff", "#e10600", "#ffe600"], ornament: "",   photo: "color" },
+    { id: "rainbow",  name: "Rainbow Party",      swatch: ["#fff9f0", "#ff8fab", "#7bdff2"], ornament: "\u2601", photo: "color" }
   ];
 
   /* ---------- helpers ---------- */

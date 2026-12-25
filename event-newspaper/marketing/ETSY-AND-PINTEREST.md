@@ -27,10 +27,10 @@ That's about 2 minutes per order. Anyone can still design and print a paper on y
 | Category | Paper & Party Supplies → Paper → Stationery → Design & Templates (or the closest wedding stationery category Etsy suggests) |
 | Who made it / what is it | I did / A finished product |
 | Price | **$29** to start (guest photo apps charge $29–99; see GO-TO-MARKET.md) |
-| Variations | **Design**: Classic Broadsheet, Garden Romance, Art Deco Gala, Fiesta Pop, Tropical Sunset, Modern Magazine (same price). This is a starting choice; customers can switch later. |
+| Variations | **Design**: all 12 design names (same price). This is a starting choice; customers can switch later. |
 | Personalisation | On, required: "Names of the guest(s) of honour, event type and date (e.g. Priya & James, wedding, 17 Oct 2026)" |
 | Digital file | `marketing/out/etsy/thank-you.pdf` |
-| Photos | `marketing/out/etsy/01-hero.jpg` first, then 02 to 10 in order |
+| Photos | `marketing/out/etsy/01-hero.jpg` first, then 02 to 11 in order (11 shows all 12 designs) |
 
 ### Title (Etsy allows up to 140 characters)
 ```
@@ -71,7 +71,7 @@ WHAT YOU GET
 ✦ Your own private host page
 ✦ A guest link + printable QR code
 ✦ Guest photo and memory uploads (up to 500 contributions)
-✦ 6 designs: Classic Broadsheet, Garden Romance, Art Deco Gala, Fiesta Pop, Tropical Sunset, Modern Magazine
+✦ 12 designs: Classic Broadsheet, Garden Romance, Art Deco Gala, Fiesta Pop, Tropical Sunset, Modern Magazine, Boho Terracotta, Winter Wonderland, Marigold Festive, Rustic Kraft, Tabloid Scoop, Rainbow Party
 ✦ 3 writing styles: Classic, Playful or Tabloid Drama
 ✦ Switch designs any time, even after the event
 ✦ Print-ready: looks best in colour on A3 or tabloid (11x17 in) paper
@@ -129,7 +129,7 @@ skips a step. Try both and compare clicks after a month.
 
 ### Description template (Pinterest allows up to 500 characters)
 ```
-Turn your wedding into a keepsake newspaper! Guests scan a QR code at the reception and add their photos, favourite moments and messages, and it all lands in a personalised newspaper with headlines written for you. 6 designs, from garden romance to art deco glam. A fun wedding guest book alternative and reception activity. Print it or save it as a PDF. #weddingideas #weddingguestbook #weddingnewspaper #weddingkeepsake #receptionideas
+Turn your wedding into a keepsake newspaper! Guests scan a QR code at the reception and add their photos, favourite moments and messages, and it all lands in a personalised newspaper with headlines written for you. 12 designs, from garden romance to art deco glam. A fun wedding guest book alternative and reception activity. Print it or save it as a PDF. #weddingideas #weddingguestbook #weddingnewspaper #weddingkeepsake #receptionideas
 ```
 Swap the design name for each pin. Add **alt text** describing the image, e.g.
 "Pink and sage garden-themed wedding newspaper with a couple's photo, timeline and guest photos".

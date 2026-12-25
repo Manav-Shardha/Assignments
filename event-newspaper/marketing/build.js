@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, "..");
 const PUB = path.join(ROOT, "public");
 const OUT = path.join(__dirname, "out");
 const fileUrl = (p) => "file://" + p;
-const FONTS = "https://fonts.googleapis.com/css2?family=Bungee&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600;1,700&family=DM+Serif+Display&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,900;1,9..144,900&family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=Josefin+Sans:wght@300;400;600&family=Limelight&family=Lora:ital@0;1&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Pacifico&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Poiret+One&family=Rubik:wght@400;600;800&family=UnifrakturMaguntia&display=swap";
+const FONTS = "https://fonts.googleapis.com/css2?family=Bungee&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600;1,700&family=DM+Serif+Display&family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,900;1,9..144,900&family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=Josefin+Sans:wght@300;400;600&family=Limelight&family=Lora:ital@0;1&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Pacifico&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Poiret+One&family=Rubik:wght@400;600;800&family=UnifrakturMaguntia&family=Anton&family=Archivo:wght@400;600;800&family=Baloo+2:wght@400;600;800&family=Cinzel:wght@500;700;900&family=Fredoka:wght@500;700&family=Italiana&family=Marcellus&family=Poppins:wght@400;500;700&family=Rozha+One&family=Special+Elite&family=Amatic+SC:wght@700&family=EB+Garamond:ital@0;1&display=swap";
 
 const WEDDING = {
   type: "wedding", tone: "classic", names: "Priya Sharma & James Carter", date: "2026-10-17", guests: "180",
@@ -122,7 +122,7 @@ async function main() {
     ${paper(wed("fiesta"), { x: 860, y: 320, width: 430, rotate: 7 })}
     ${paper(wed("garden"), { x: 430, y: 270, width: 490 })}
     <div style="position:absolute;left:0;right:0;top:48px;text-align:center">
-      <div class="kicker" style="color:#c2577a">Personalised keepsake · 6 designs</div>
+      <div class="kicker" style="color:#c2577a">Personalised keepsake · 12 designs</div>
       <h1 class="title" style="font-size:78px;margin-top:10px">Your Wedding, on the Front Page</h1>
       <div style="margin-top:18px"><span class="pill" style="background:#221f2b;color:#fff;font-size:22px">📸 Guests add their photos with a QR code</span></div>
     </div></div>`), ES);
@@ -137,13 +137,14 @@ async function main() {
     </div>`), ES);
 
   const themes = [["classic", "#efe6d2"], ["garden", "#fbe4e8"], ["deco", "#0b0d12"], ["fiesta", "#ffe8a3"], ["tropical", "#ffd9c7"], ["modern", "#dfe6f7"]];
-  const names = { classic: "Classic Broadsheet", garden: "Garden Romance", deco: "Art Deco Gala", fiesta: "Fiesta Pop", tropical: "Tropical Sunset", modern: "Modern Magazine" };
+  const names = { classic: "Classic Broadsheet", garden: "Garden Romance", deco: "Art Deco Gala", fiesta: "Fiesta Pop", tropical: "Tropical Sunset", modern: "Modern Magazine",
+    boho: "Boho Terracotta", winter: "Winter Wonderland", marigold: "Marigold Festive", rustic: "Rustic Kraft", tabloid: "Tabloid Scoop", rainbow: "Rainbow Party" };
   for (const [i, [t, bg]] of themes.entries()) {
     const dark = t === "deco";
     await shot(`etsy/${String(i + 3).padStart(2, "0")}-theme-${t}.jpg`, EW, EH, shell(EW, EH, `<div class="stage" style="background:${bg}">
       ${paper(wed(t), { x: 600, y: 60, width: 700, rotate: 2 })}
       <div style="position:absolute;left:70px;top:300px;width:470px;color:${dark ? "#efe8d8" : "#221f2b"}">
-        <div class="kicker" style="color:${dark ? "#d8b25a" : "#c2577a"}">Design ${i + 1} of 6</div>
+        <div class="kicker" style="color:${dark ? "#d8b25a" : "#c2577a"}">Design ${i + 1} of 12</div>
         <h2 class="title" style="font-size:66px;margin:12px 0">${names[t]}</h2>
         <p style="font-size:26px;line-height:1.4;margin:0">${THEME_TAG[t]}</p>
         <p style="font-size:21px;line-height:1.5;margin-top:26px;opacity:.85">Your names, story, timeline, menu, quotes and guests' photos, written up as a real front page.</p>
@@ -155,7 +156,7 @@ async function main() {
     <div style="position:absolute;left:80px;top:90px;width:690px;color:#fff">
       <h2 class="title" style="font-size:62px">What you get</h2>
       <ul style="font-size:27px;line-height:1.55;padding-left:0;list-style:none;margin-top:26px">
-        ${["Your own private host page", "A guest link + printable QR code", "Unlimited guest photo & memory uploads", "6 designs, 3 writing styles, switch any time", "Headlines and stories written for you", "Print at home or save as a PDF"].map((t) => `<li style="margin:8px 0"><span style="color:#ffc93c">✦</span> ${t}</li>`).join("")}
+        ${["Your own private host page", "A guest link + printable QR code", "Guest photo & memory uploads", "12 designs, 3 writing styles, switch any time", "Headlines and stories written for you", "Print at home or save as a PDF"].map((t) => `<li style="margin:8px 0"><span style="color:#ffc93c">✦</span> ${t}</li>`).join("")}
       </ul>
       <p style="font-size:21px;opacity:.8">Links sent via Etsy Messages within 24 hours of your order.</p>
     </div></div>`), ES);
@@ -167,6 +168,16 @@ async function main() {
     ${paper(occ("anniversary", "deco"), { x: 690, y: 170, width: 290, rotate: -2 })}
     ${paper(occ("graduation", "tropical"), { x: 1000, y: 190, width: 290, rotate: 4 })}
     <div style="position:absolute;bottom:46px;width:100%;text-align:center;font-size:30px;font-weight:700">Birthdays · Anniversaries · Retirements · Graduations · Baby showers</div>
+    </div>`), ES);
+
+  const all12 = Object.keys(names);
+  await shot("etsy/11-all-designs.jpg", EW, EH, shell(EW, EH, `<div class="stage" style="background:linear-gradient(135deg,#fff7f5,#f3f0ff)">
+    <h1 class="title" style="position:absolute;top:30px;width:100%;text-align:center;font-size:54px">12 designs to choose from</h1>
+    ${all12.map((t, i) => {
+      const x = 40 + (i % 6) * 215, y = 130 + Math.floor(i / 6) * 435;
+      return croppedPaper(wed(t, t === "tabloid" ? { details: Object.assign({}, WEDDING, { theme: t, tone: "tabloid" }) } : {}), { x, y, width: 195, height: 360 }) +
+        `<div style="position:absolute;left:${x}px;top:${y + 368}px;width:195px;text-align:center;font-weight:700;font-size:18px">${names[t]}</div>`;
+    }).join("")}
     </div>`), ES);
 
   /* ---------------- Pinterest: 1000x1500 ---------------- */
@@ -217,7 +228,7 @@ async function main() {
     <h2 style="font-size:20px;margin:28px 0 8px">Tips</h2>
     <ul style="padding-left:22px;margin:0">
       <li>Put the QR code on every table and mention it in a speech; that's when most photos arrive.</li>
-      <li>Try all 6 designs and the 3 writing styles. You can switch any time, even after the event.</li>
+      <li>Try all 12 designs and the 3 writing styles. You can switch any time, even after the event.</li>
       <li>The paper looks best printed in colour on A3 or tabloid (11×17 in) paper.</li>
     </ul>
     <p style="margin-top:34px;padding:16px 18px;background:#fff0f6;border-radius:12px">Questions? Message us on Etsy any time. Website: ${site}</p>

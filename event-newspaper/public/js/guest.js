@@ -11,7 +11,9 @@
 
   const THEME_COLORS = {
     classic: ["#8a2b1f", "#3b2a1f"], garden: ["#c2577a", "#7f9a6e"], deco: ["#1f6f5c", "#12151c"],
-    fiesta: ["#e6337a", "#13a3a3"], tropical: ["#f26b4f", "#0f8b8d"], modern: ["#ff5a4e", "#1d2b53"]
+    fiesta: ["#e6337a", "#13a3a3"], tropical: ["#f26b4f", "#0f8b8d"], modern: ["#ff5a4e", "#1d2b53"],
+    boho: ["#c0654a", "#7d8450"], winter: ["#3d6a9e", "#1f3a5f"], marigold: ["#c2185b", "#f59e0b"],
+    rustic: ["#8b5e34", "#3b2a1a"], tabloid: ["#e10600", "#111111"], rainbow: ["#ff8fab", "#7b8cf2"]
   };
 
   async function load() {

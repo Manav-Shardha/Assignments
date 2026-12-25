@@ -5,7 +5,7 @@ into a keepsake newspaper front page. Guests can scan a QR code and add their ow
 favourite moments, quotes and messages from their phones, and those appear in the paper.
 
 ## Features
-- **Six themes:** Classic Broadsheet, Garden Romance, Art Deco Gala, Fiesta Pop, Tropical Sunset, Modern Magazine.
+- **Twelve themes:** Classic Broadsheet, Garden Romance, Art Deco Gala, Fiesta Pop, Tropical Sunset, Modern Magazine, Boho Terracotta, Winter Wonderland, Marigold Festive, Rustic Kraft, Tabloid Scoop, Rainbow Party.
 - **Three writing styles** (classic, playful, tabloid) and a **New headlines** button that rewrites the wording.
 - **Guest collection:** the host gets a guest link and QR code. Guests upload up to 6 photos and write a moment, a quote and a message.
   The host can hide or delete any contribution and pick any guest photo as the front-page picture.
@@ -66,7 +66,7 @@ This is a working product, not yet a business. Still missing:
 server.js              Express server: API, uploads, QR codes
 public/index.html      Host page (designer + live dashboard)
 public/guest.html      Guest upload page (/e/<event-id>)
-public/css/style.css   App styles and the six newspaper themes
+public/css/style.css   App styles and the twelve newspaper themes
 public/js/generator.js Writes the newspaper (templates, themes)
 public/js/app.js       Host page logic
 public/js/guest.js     Guest page logic

@@ -93,13 +93,13 @@ function sparklers() {
   </svg>`;
 }
 
-function balloons() {
+function balloons(text = "HAPPY 30TH!") {
   const b = (x, y, c) => `<g><path d="M${x} ${y + 95} Q${x + 15} ${y + 200} ${x - 10} ${y + 320}" stroke="#555" stroke-width="2" fill="none"/><ellipse cx="${x}" cy="${y}" rx="70" ry="90" fill="${c}"/><ellipse cx="${x - 25}" cy="${y - 35}" rx="14" ry="24" fill="#fff" opacity=".45"/><path d="M${x - 10} ${y + 88} L${x + 10} ${y + 88} L${x} ${y + 102}Z" fill="${c}"/></g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900">
   <rect width="1200" height="900" fill="#fff3c4"/>
   ${[...Array(50)].map((_, i) => `<rect x="${(i * 131) % 1200}" y="${(i * 197) % 900}" width="14" height="8" rx="2" fill="${["#e6337a", "#13a3a3", "#ffb703", "#7048e8"][i % 4]}" transform="rotate(${i * 37} ${(i * 131) % 1200} ${(i * 197) % 900})"/>`).join("")}
   ${b(300, 260, "#e6337a")}${b(470, 200, "#13a3a3")}${b(640, 250, "#ffb703")}${b(810, 190, "#7048e8")}${b(950, 280, "#fb5607")}
-  <text x="600" y="760" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="120" fill="#2b1d3a">HAPPY 30TH!</text>
+  <text x="600" y="760" text-anchor="middle" font-family="Arial Black, sans-serif" font-size="120" fill="#2b1d3a">${text}</text>
   </svg>`;
 }
 
