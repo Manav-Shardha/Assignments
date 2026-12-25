@@ -83,11 +83,11 @@ PLEASE NOTE
 • This is a digital product. Nothing physical will be shipped.
 • Headlines and articles are generated automatically from the details you and your guests enter. You can rewrite them with one click or edit the details.
 • Photos in the listing are illustrations. Your paper will show your own photos.
-• Guest photos are stored securely and deleted after [X] months. Download your PDF to keep it forever.
+• Guest photos are stored securely and deleted after 6 months. Download your PDF to keep it forever.
 
 Questions? Send us a message. We're happy to help!
 ```
-Replace `[X]` with how long you'll keep photos (also say this in your privacy policy).
+The 6 months matches the hosting setting `RETENTION_DAYS=180`. If you change one, change the other, and say the same in your privacy policy.
 
 ### Etsy checklist
 - Etsy charges $0.20 per listing plus a 6.5% transaction fee and about 3% + $0.25 for payment processing.

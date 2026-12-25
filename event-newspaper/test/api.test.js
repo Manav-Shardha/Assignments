@@ -121,3 +121,28 @@ test("owner-only mode", async () => {
     assert.strictEqual((await fetch(`${b}/api/events/${id}/contributions`, { method: "POST", body: f })).status, 201);
   } finally { child.kill(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("health check, security headers and retention clean-up", async () => {
+  const h = await fetch(`${base}/healthz`);
+  assert.strictEqual(h.status, 200);
+  assert.strictEqual(h.headers.get("referrer-policy"), "same-origin");
+  assert.strictEqual(h.headers.get("x-content-type-options"), "nosniff");
+
+  const { spawn } = require("node:child_process");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gazette-ret-"));
+  // Seed an old event + photo on disk, then start a server with RETENTION_DAYS and confirm it is removed.
+  fs.mkdirSync(path.join(dir, "events"), { recursive: true });
+  fs.mkdirSync(path.join(dir, "uploads", "oldevent1"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "uploads", "oldevent1", "a.png"), PNG);
+  const old = { id: "oldevent1", keyHash: "x".repeat(64), createdAt: new Date(Date.now() - 100 * 86400000).toISOString(), details: {}, contributions: [] };
+  const fresh = { ...old, id: "newevent1", createdAt: new Date().toISOString() };
+  fs.writeFileSync(path.join(dir, "events", "oldevent1.json"), JSON.stringify(old));
+  fs.writeFileSync(path.join(dir, "events", "newevent1.json"), JSON.stringify(fresh));
+  const child = spawn(process.execPath, [path.join(__dirname, "..", "server.js")], { env: { ...process.env, PORT: "3988", DATA_DIR: dir, RETENTION_DAYS: "90" } });
+  try {
+    await new Promise((r) => child.stdout.on("data", (d) => { if (/Removed/.test(String(d))) r(); }));
+    assert.ok(!fs.existsSync(path.join(dir, "events", "oldevent1.json")));
+    assert.ok(!fs.existsSync(path.join(dir, "uploads", "oldevent1")));
+    assert.ok(fs.existsSync(path.join(dir, "events", "newevent1.json")));
+  } finally { child.kill(); fs.rmSync(dir, { recursive: true, force: true }); }
+});

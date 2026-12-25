@@ -39,6 +39,7 @@ Without the server you can still open `public/index.html` directly in a browser 
 | `TRUST_PROXY` | off | Set to `1` when running behind a hosting proxy (Render, Fly, Railway) so links use https |
 | `OWNER_PASSWORD` | off | **Selling mode.** Only you can start guest collection, from `/owner` (the order desk). Visitors can still design and print for free |
 | `SHOP_URL` | none | In selling mode, the "Get guest photo collection" button links here (e.g. your Etsy listing) |
+| `RETENTION_DAYS` | off | Delete events and their photos this many days after they were created |
 
 Shareable sample links: `/?example=1&theme=garden` opens the example in a given theme (useful for ads and Pinterest pins).
 
@@ -49,15 +50,15 @@ message it gives you into Etsy Messages. The listing text, tags, pin titles and 
 Rebuild them with `SITE_URL=https://your-address node marketing/build.js` (needs Playwright).
 
 ## Putting it online
-It's a single Node app that stores everything on disk, so any host that runs Node and gives you a
-**persistent disk** works (for example Render, Railway or Fly.io). Point `DATA_DIR` at the persistent disk,
-and set `PUBLIC_URL` and `TRUST_PROXY=1`. Hosts without a persistent disk will lose uploads on every restart.
+See **[DEPLOY.md](DEPLOY.md)**. The repository includes a Render blueprint (`render.yaml` at the repository root), so
+it's a few clicks plus about $8–9 a month. There's also a `Dockerfile` for other hosts. Whatever you use needs a
+**persistent disk**; without one, uploads are lost on every restart.
 
 ## Before charging customers
 This is a working product, not yet a business. Still missing:
 - **Payments on your own site** (e.g. Stripe Checkout). Etsy handles payment for Etsy orders, using selling mode above.
 - **Host accounts / email login**. Right now the host link *is* the password, and if it's lost it can't be recovered.
-- **Photo storage that scales** (S3 or Cloudflare R2) and backups, plus automatic deletion of old events.
+- **Photo storage that scales** (S3 or Cloudflare R2) once one disk isn't enough. Old events can already be deleted automatically (`RETENTION_DAYS`).
 - **A privacy policy and terms**, since you'd be storing guests' photos.
 - Stronger abuse protection. There's a basic per-IP upload limit and a cap of 500 contributions per event.
 

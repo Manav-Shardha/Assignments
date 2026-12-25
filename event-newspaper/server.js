@@ -24,7 +24,14 @@ fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 const app = express();
 app.disable("x-powered-by");
 // Behind a host like Render/Fly, trust its proxy so links use the public https address.
-if (process.env.TRUST_PROXY) app.set("trust proxy", true);
+// Trust exactly one proxy hop (the host's load balancer) so req.ip can't be spoofed with X-Forwarded-For.
+if (process.env.TRUST_PROXY) app.set("trust proxy", 1);
+// Host pages carry the private key in their URL: never leak it to other sites via the Referer header.
+app.use((req, res, next) => {
+  res.set({ "Referrer-Policy": "same-origin", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "SAMEORIGIN" });
+  next();
+});
+app.get("/healthz", (req, res) => res.json({ ok: true }));
 app.use(express.json({ limit: "200kb" }));
 
 /* ---------- helpers ---------- */
@@ -251,7 +258,33 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "Something went wrong" });
 });
 
+/* ---------- optional clean-up: delete events (and their photos) after RETENTION_DAYS ---------- */
+const RETENTION_DAYS = Number(process.env.RETENTION_DAYS) || 0;
+async function purgeOldEvents(now = Date.now()) {
+  if (!RETENTION_DAYS) return 0;
+  const cutoff = now - RETENTION_DAYS * 86400000;
+  let removed = 0;
+  for (const f of await fsp.readdir(EVENTS_DIR)) {
+    if (!f.endsWith(".json")) continue;
+    const id = f.slice(0, -5);
+    await withLock(id, async () => {
+      const ev = await readEvent(id);
+      if (!ev || Date.parse(ev.createdAt) > cutoff) return;
+      await fsp.rm(path.join(UPLOADS_DIR, id), { recursive: true, force: true });
+      await fsp.unlink(eventFile(id)).catch(() => {});
+      removed++;
+    });
+  }
+  if (removed) console.log(`Removed ${removed} event(s) older than ${RETENTION_DAYS} days`);
+  return removed;
+}
+app.purgeOldEvents = purgeOldEvents;
+
 if (require.main === module) {
+  if (RETENTION_DAYS) {
+    purgeOldEvents().catch(console.error);
+    setInterval(() => purgeOldEvents().catch(console.error), 6 * 3600000).unref();
+  }
   app.listen(PORT, () => console.log(`Event Gazette running at http://localhost:${PORT}`));
 }
 module.exports = app;
